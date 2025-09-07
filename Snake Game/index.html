@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snake Game</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+        
+        body {
+            font-family: 'Press Start 2P', cursive;
+            image-rendering: pixelated;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: crisp-edges;
+        }
+        
+        #gameCanvas {
+            border: 2px solid #333;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen flex items-center justify-center relative overflow-hidden">
+
+    <!-- Achievement Toast Container (sits above everything) -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-3">
+        <!-- Achievement notifications will be injected here by ToastUIManager.js -->
+    </div>
+
+    <!-- Main Game Wrapper -->
+    <div class="container mx-auto px-4 flex flex-col items-center">
+
+        <!-- Main Menu Screen -->
+        <div id="mainMenuScreen" class="screen text-center w-full max-w-md">
+            <h1 class="text-4xl mb-8 text-green-400">SNAKE</h1>
+            <button data-mode="classic" class="modeSelectBtn bg-green-600 hover:bg-green-700 w-full px-6 py-4 rounded text-lg mb-4">
+                CLASSIC MODE
+            </button>
+            <button data-mode="timeAttack" class="modeSelectBtn bg-yellow-600 hover:bg-yellow-700 w-full px-6 py-4 rounded text-lg mb-4">
+                TIME ATTACK
+            </button>
+            <button id="optionsBtn" class="bg-blue-600 hover:bg-blue-700 w-full px-6 py-4 rounded text-lg">
+                OPTIONS
+            </button>
+        </div>
+
+        <!-- Gameplay Screen (Refactored for Responsiveness) -->
+        <div id="gameplayScreen" class="screen hidden w-full">
+            <!-- This container controls the size and centering -->
+            <div id="gameContainer" class="mx-auto transition-all duration-300">
+                <div class="mb-2 text-center">
+                    <div class="flex gap-4 justify-center items-center">
+                        <div class="text-sm">
+                            <span class="text-gray-400">SCORE:</span>
+                            <span id="score" class="text-yellow-400">0</span>
+                        </div>
+                        <div id="timerDisplay" class="text-lg text-red-400 hidden">
+                            <span id="timer">90.0</span>
+                        </div>
+                        <div class="text-sm">
+                            <span id="highScoreLabel" class="text-gray-400">HIGH:</span>
+                            <span id="highScore" class="text-yellow-400">0</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- The canvas scales to fill the container -->
+                <canvas id="gameCanvas" class="bg-gray-800 w-full h-auto aspect-square"></canvas>
+                <div id="powerUpStatus" class="mt-2 text-center text-sm text-yellow-400 h-6"></div>
+                <div class="mt-1 text-center text-xs text-gray-400">
+                    <p>USE ARROW KEYS OR WASD / PRESS SPACE TO PAUSE</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Game Over Screen -->
+        <div id="gameOverScreen" class="screen hidden text-center w-full max-w-md">
+            <div class="bg-gray-800 p-8 rounded-lg">
+                <h2 id="gameOverTitle" class="text-2xl mb-4 text-red-400">GAME OVER</h2>
+                <p class="text-sm mb-2">FINAL SCORE: <span id="finalScore" class="text-yellow-400">0</span></p>
+                <p class="text-xs mb-6 text-gray-400">HIGH SCORE: <span id="finalHighScore" class="text-yellow-400">0</span></p>
+                <button id="restartBtn" class="bg-green-600 hover:bg-green-700 w-full px-6 py-3 rounded text-sm mb-3">
+                    PLAY AGAIN
+                </button>
+                <button id="mainMenuBtn" class="bg-gray-600 hover:bg-gray-700 w-full px-6 py-3 rounded text-sm">
+                    MAIN MENU
+                </button>
+            </div>
+        </div>
+        
+        <!-- Settings Screen -->
+        <div id="settingsScreen" class="screen hidden text-center w-full max-w-md">
+            <div class="bg-gray-800 p-6 sm:p-8 rounded-lg">
+                <h2 class="text-2xl mb-6 text-blue-400">SETTINGS</h2>
+                
+                <div class="flex justify-between items-center mb-4">
+                    <span class="text-lg">Music</span>
+                    <button id="musicToggleBtn" class="bg-green-600 w-24 px-4 py-2 rounded">ON</button>
+                </div>
+                <div class="flex justify-between items-center mb-8">
+                    <span class="text-lg">SFX</span>
+                    <button id="sfxToggleBtn" class="bg-green-600 w-24 px-4 py-2 rounded">ON</button>
+                </div>
+
+                <div class="mb-8">
+                    <h3 class="text-lg mb-4">DIFFICULTY</h3>
+                    <div class="flex justify-between gap-2">
+                        <button data-difficulty="slow" class="difficultyBtn bg-gray-600 hover:bg-gray-500 flex-1 px-4 py-2 rounded">SLOW</button>
+                        <button data-difficulty="normal" class="difficultyBtn bg-green-600 hover:bg-green-500 flex-1 px-4 py-2 rounded">NORMAL</button>
+                        <button data-difficulty="fast" class="difficultyBtn bg-gray-600 hover:bg-gray-500 flex-1 px-4 py-2 rounded">FAST</button>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <h3 class="text-lg mb-3">SNAKE SKIN</h3>
+                    <div class="flex justify-between items-center">
+                        <button id="prevSkinBtn" class="bg-gray-600 hover:bg-gray-500 w-16 px-4 py-2 rounded text-lg">&lt;</button>
+                        <span id="skinName" class="text-md w-48">Classic</span>
+                        <button id="nextSkinBtn" class="bg-gray-600 hover:bg-gray-500 w-16 px-4 py-2 rounded text-lg">&gt;</button>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <h3 class="text-lg mb-3">ARENA THEME</h3>
+                    <div class="flex justify-between items-center">
+                        <button id="prevThemeBtn" class="bg-gray-600 hover:bg-gray-500 w-16 px-4 py-2 rounded text-lg">&lt;</button>
+                        <span id="themeName" class="text-md w-48">Dark</span>
+                        <button id="nextThemeBtn" class="bg-gray-600 hover:bg-gray-500 w-16 px-4 py-2 rounded text-lg">&gt;</button>
+                    </div>
+                </div>
+                
+                <div class="mb-8">
+                    <h3 class="text-lg mb-3">DISPLAY SIZE</h3>
+                    <div class="flex justify-between items-center">
+                        <button id="prevSizeBtn" class="bg-gray-600 hover:bg-gray-500 w-16 px-4 py-2 rounded text-lg">&lt;</button>
+                        <span id="sizeName" class="text-md w-48">Medium</span>
+                        <button id="nextSizeBtn" class="bg-gray-600 hover:bg-gray-500 w-16 px-4 py-2 rounded text-lg">&gt;</button>
+                    </div>
+                </div>
+
+                <button id="backBtn" class="bg-gray-600 hover:bg-gray-700 w-full px-6 py-3 rounded text-sm">
+                    BACK
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Load External Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.3/howler.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/localforage/1.10.0/localforage.min.js"></script>
+
+    <!-- Load JavaScript Files (Order is critical) -->
+    <script src="js/config/GameConfig.js"></script>
+
+    <!-- Utilities -->
+    <script src="js/utils/StorageManager.js"></script>
+    <script src="js/utils/AudioManager.js"></script>
+
+    <!-- Core Game Logic -->
+    <script src="js/game/Grid.js"></script>
+    <script src="js/game/Snake.js"></script>
+    <script src="js/game/Food.js"></script>
+    <script src="js/game/PowerUp.js"></script>
+    <script src="js/game/InputHandler.js"></script>
+    
+    <!-- UI and Feature Managers -->
+    <script src="js/ui/ScreenManager.js"></script>
+    <script src="js/ui/ScoreManager.js"></script>
+    <script src="js/ui/StatusUIManager.js"></script>
+    <script src="js/ui/ToastUIManager.js"></script>
+    <script src="js/managers/AchievementManager.js"></script>
+    <script src="js/ui/SettingsManager.js"></script>
+    <script src="js/ui/MenuManager.js"></script>
+    
+    <!-- Main Engine and Entry Point -->
+    <script src="js/game/GameEngine.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
